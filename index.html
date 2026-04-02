@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engine OS Playlist Generator</title>
+<style>
+/* Engine DJ kleurenpalet: zwart, donkergrijs, groen accent, blauw accent, wit tekst */
+:root {
+  --bg:#0a0a0a;
+  --bg2:#111111;
+  --bg3:#1a1a1a;
+  --bg4:#242424;
+  --bg5:#2e2e2e;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.12);
+  --text:#ffffff;
+  --text2:#a0a0a0;
+  --text3:#555555;
+  --green:#00e464;
+  --green2:#00b84e;
+  --green-bg:rgba(0,228,100,0.08);
+  --green-border:rgba(0,228,100,0.25);
+  --blue:#4a9eff;
+  --blue2:#2d7dd9;
+  --blue-bg:rgba(74,158,255,0.08);
+  --blue-border:rgba(74,158,255,0.25);
+  --amber:#f5a623;
+  --amber-bg:rgba(245,166,35,0.08);
+  --red:#ff4444;
+  --red-bg:rgba(255,68,68,0.08);
+  --radius:8px;
+  --radius-sm:5px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;padding:28px 16px 60px;
+  letter-spacing:.01em;
+}
+.app{max-width:660px;margin:0 auto}
+
+/* Header */
+.header{margin-bottom:28px;display:flex;align-items:center;gap:14px}
+.header-logo{
+  width:36px;height:36px;border-radius:6px;
+  background:var(--green);display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.header-logo svg{width:20px;height:20px}
+.header h1{font-size:18px;font-weight:700;color:var(--text);letter-spacing:.02em}
+.header p{font-size:12px;color:var(--text3);margin-top:3px;letter-spacing:.02em;text-transform:uppercase}
+
+/* Steps */
+.step{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:10px;
+  transition:border-color .2s;
+}
+.step.active{border-color:var(--blue-border)}
+.step.done{border-color:var(--green-border)}
+.step-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.step-num{
+  width:24px;height:24px;border-radius:50%;
+  background:var(--bg4);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--text3);flex-shrink:0;
+  text-transform:uppercase;letter-spacing:.05em;
+}
+.step-num.active{background:var(--blue);border-color:var(--blue);color:#000}
+.step-num.done{background:var(--green);border-color:var(--green);color:#000}
+.step-title{font-size:13px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.06em}
+.step-desc{font-size:11px;color:var(--text3);margin-top:3px;letter-spacing:.02em}
+code{font-family:'Consolas','Courier New',monospace;font-size:11px;background:var(--bg4);padding:1px 5px;border-radius:3px;color:var(--text2)}
+
+/* Drop zone */
+.drop-zone{
+  border:1.5px dashed var(--border2);border-radius:var(--radius);
+  padding:28px 20px;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;
+}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--green);background:var(--green-bg)}
+.drop-zone .icon{font-size:26px;margin-bottom:8px;display:block}
+.drop-zone p{font-size:12px;color:var(--text2);line-height:1.6}
+.drop-zone strong{color:var(--text);font-weight:600}
+
+/* Progress */
+.progress-wrap{margin-top:10px}
+.progress-label{font-size:11px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.progress-bar-bg{background:var(--bg4);border-radius:3px;height:3px;overflow:hidden}
+.progress-bar-fill{height:3px;border-radius:3px;background:var(--green);transition:width .3s ease;width:0%}
+
+/* File ok */
+.file-ok{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--green-bg);
+  border:1px solid var(--green-border);border-radius:var(--radius-sm);
+  font-size:12px;color:var(--green);font-weight:600;letter-spacing:.02em;
+}
+
+/* Browser */
+.browser-hint{font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.5;text-transform:uppercase;letter-spacing:.04em}
+.breadcrumb{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+  padding:7px 12px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);margin-bottom:8px;min-height:34px;
+}
+.bc-part{font-size:11px;color:var(--text2);cursor:pointer;padding:2px 6px;border-radius:3px;transition:all .15s;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.bc-part:hover{color:var(--green);background:var(--green-bg)}
+.bc-part.current{color:var(--text);cursor:default}
+.bc-sep{font-size:11px;color:var(--text3)}
+.dir-list{border:1px solid var(--border);border-radius:var(--radius-sm);max-height:200px;overflow-y:auto;margin-bottom:10px}
+.dir-list::-webkit-scrollbar{width:3px}
+.dir-list::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+.dir-row{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;
+  border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;
+  transition:background .15s;
+}
+.dir-row:last-child{border-bottom:none}
+.dir-row:hover{background:var(--bg3)}
+.dir-row.empty{color:var(--text3);cursor:default}
+.dir-row.empty:hover{background:transparent}
+.dir-name{flex:1;font-weight:500}
+.dir-count{font-size:11px;color:var(--text3)}
+
+/* Select buttons */
+.select-btn{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:9px 14px;background:var(--blue-bg);
+  border:1px solid var(--blue-border);border-radius:var(--radius-sm);
+  font-size:12px;font-weight:700;color:var(--blue);cursor:pointer;
+  transition:background .15s;font-family:inherit;text-align:left;
+  margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;
+}
+.select-btn:hover{background:rgba(74,158,255,0.15)}
+.select-btn.chosen{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+
+/* Section labels */
+.sec{
+  font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.1em;
+  margin-bottom:8px;margin-top:16px;
+}
+.sec:first-child{margin-top:0}
+
+/* Options */
+.option-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.option-row label{font-size:12px;color:var(--text2);min-width:150px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.fi{
+  flex:1;padding:8px 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--border2);background:var(--bg3);
+  color:var(--text);font-size:12px;outline:none;
+  transition:border-color .2s;font-family:inherit;
+}
+.fi:focus{border-color:var(--blue)}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.tl-title{font-size:12px;color:var(--text);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.tl-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;border-radius:10px;background:var(--bg5);border:1px solid var(--border2);cursor:pointer;transition:background .2s}
+.toggle input:checked+.toggle-track{background:var(--green);border-color:var(--green)}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text3);pointer-events:none;transition:transform .2s,background .2s}
+.toggle input:checked~.toggle-thumb{transform:translateX(16px);background:#000}
+
+/* Preview tree */
+.preview-tree{
+  font-family:'Consolas','Courier New',monospace;font-size:11px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px 14px;
+  color:var(--text3);line-height:2;margin-bottom:10px;
+  white-space:pre;overflow-x:auto;
+}
+.preview-tree .folder{color:var(--text);font-weight:700}
+.preview-tree .playlist{color:var(--green)}
+
+/* Folder list */
+.sel-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 12px;background:var(--bg3);border-radius:var(--radius-sm);
+  margin-bottom:6px;font-size:11px;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.04em;
+}
+.sel-bar button{font-size:11px;background:none;border:none;cursor:pointer;color:var(--blue);padding:0;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.folder-list{max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.folder-list::-webkit-scrollbar{width:3px}
+.folder-list::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+.folder-row{
+  display:flex;align-items:center;padding:9px 14px;
+  border-bottom:1px solid var(--border);font-size:12px;gap:10px;
+  transition:background .15s;
+}
+.folder-row:last-child{border-bottom:none}
+.folder-row:hover{background:var(--bg3)}
+.folder-row input[type=checkbox]{accent-color:var(--green);width:14px;height:14px;flex-shrink:0;cursor:pointer}
+.folder-name{flex:1;font-weight:500}
+.track-count{font-size:11px;color:var(--text3)}
+.badge{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.badge.new{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.badge.update{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,166,35,0.25)}
+.badge.protected{background:var(--red-bg);color:var(--red);cursor:help;border:1px solid rgba(255,68,68,0.25)}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 18px;border-radius:var(--radius-sm);border:none;
+  cursor:pointer;font-size:12px;font-weight:700;
+  transition:opacity .15s,transform .1s;font-family:inherit;
+  text-transform:uppercase;letter-spacing:.06em;
+}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.btn-green{background:var(--green);color:#000}
+.btn-green:hover:not(:disabled){background:var(--green2)}
+.btn-blue{background:var(--blue);color:#000}
+.btn-blue:hover:not(:disabled){background:var(--blue2)}
+.btn-ghost{background:var(--bg4);color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover:not(:disabled){background:var(--bg5)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* Summary */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{padding:12px;background:var(--bg3);border-radius:var(--radius-sm);text-align:center;border:1px solid var(--border)}
+.stat .num{font-size:22px;font-weight:700}
+.stat .lbl{font-size:10px;color:var(--text3);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+.stat.ok .num{color:var(--green)}
+.stat.upd .num{color:var(--amber)}
+.stat.dup .num{color:var(--blue)}
+.stat.err .num{color:var(--red)}
+
+/* Log */
+.log{
+  font-family:'Consolas','Courier New',monospace;font-size:11px;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 14px;
+  max-height:180px;overflow-y:auto;color:var(--text3);line-height:1.8;
+}
+.log::-webkit-scrollbar{width:3px}
+.log::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+.log .ok{color:var(--green)} .log .warn{color:var(--amber)} .log .err{color:var(--red)}
+
+/* Notice */
+.notice{
+  font-size:11px;line-height:1.7;color:var(--text2);
+  background:var(--blue-bg);border:1px solid var(--blue-border);
+  border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;
+  text-transform:uppercase;letter-spacing:.03em;
+}
+.notice strong{color:var(--blue);font-weight:700}
+
+.placeholder{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.hidden{display:none!important}
+.footer{text-align:center;margin-top:36px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-logo">
+      <svg viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="8" stroke="#000" stroke-width="2"/>
+        <circle cx="10" cy="10" r="3" fill="#000"/>
+        <line x1="10" y1="2" x2="10" y2="6" stroke="#000" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Playlist Generator</h1>
+      <p>Engine OS / Engine DJ</p>
+    </div>
+  </div>
+
+  <!-- Stap 1 -->
+  <div class="step active" id="step1-card">
+    <div class="step-header">
+      <div class="step-num active" id="num1">1</div>
+      <div>
+        <div class="step-title">Database laden</div>
+        <div class="step-desc">Selecteer <code>m.db</code> van je externe schijf → <code>Engine Library / Database2 / m.db</code></div>
+      </div>
+    </div>
+    <div class="drop-zone" id="drop-zone">
+      <span class="icon">💿</span>
+      <p><strong>Klik om m.db te selecteren</strong><br>of sleep het bestand hierheen</p>
+    </div>
+    <div id="progress-wrap" class="progress-wrap hidden">
+      <div class="progress-label" id="progress-label">Laden...</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+    </div>
+    <div class="file-ok hidden" id="file-ok">▶ &nbsp;<span id="file-ok-name"></span></div>
+  </div>
+
+  <!-- Stap 2 -->
+  <div class="step" id="step2-card">
+    <div class="step-header">
+      <div class="step-num" id="num2">2</div>
+      <div>
+        <div class="step-title">Bronmap kiezen</div>
+        <div class="step-desc">Blader naar de map die de genre-mappen bevat</div>
+      </div>
+    </div>
+    <div class="placeholder" id="step2-ph">Laad eerst een database in stap 1.</div>
+    <div id="step2-content" class="hidden">
+      <p class="browser-hint">Navigeer naar de map waaronder de genre-mappen staan (breaks, disco, minimal...)</p>
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="dir-list" id="dir-list"></div>
+      <button class="select-btn" id="sel-btn1" onclick="selectFolder(1)">
+        <span id="sel-ico1">▶</span><span id="sel-lbl1">1 niveau diep</span>
+      </button>
+      <button class="select-btn" id="sel-btn2" onclick="selectFolder(2)">
+        <span id="sel-ico2">▶▶</span><span id="sel-lbl2">2 niveaus diep</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stap 3 -->
+  <div class="step" id="step3-card">
+    <div class="step-header">
+      <div class="step-num" id="num3">3</div>
+      <div>
+        <div class="step-title">Playlists aanmaken</div>
+        <div class="step-desc">Selecteer genre-mappen en exporteer naar Engine OS</div>
+      </div>
+    </div>
+    <div class="placeholder" id="step3-ph">Kies eerst een bronmap in stap 2.</div>
+    <div id="step3-content" class="hidden">
+      <div class="sec">Instellingen</div>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" id="dedup-toggle" checked>
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+        <div>
+          <div class="tl-title">Dubbels verwijderen</div>
+          <div class="tl-sub">Zelfde artiest + titel komt maar één keer voor</div>
+        </div>
+      </div>
+      <div class="option-row">
+        <label>Map in Engine OS:</label>
+        <input class="fi" type="text" id="parent-name" value="Auto-gegenereerd" oninput="updatePreview()">
+      </div>
+
+      <div class="sec">Structuur</div>
+      <div class="preview-tree" id="preview-tree"></div>
+
+      <div class="sec">Genre-mappen</div>
+      <div class="sel-bar">
+        <span id="sel-count">0 geselecteerd</span>
+        <div style="display:flex;gap:14px">
+          <button onclick="selAll(true)">Alles</button>
+          <button onclick="selAll(false)">Geen</button>
+        </div>
+      </div>
+      <div class="folder-list" id="folder-list"></div>
+
+      <hr class="divider">
+      <div class="notice"><strong>Werkwijze:</strong> Download de aangepaste <code>m.db</code> en zet terug op je schijf. Verwijder <code>m.db-journal</code> indien aanwezig. Herstart Engine OS.</div>
+      <div id="summary" class="summary hidden">
+        <div class="stat ok"><div class="num" id="r-new">0</div><div class="lbl">Nieuw</div></div>
+        <div class="stat upd"><div class="num" id="r-upd">0</div><div class="lbl">Bijgewerkt</div></div>
+        <div class="stat dup"><div class="num" id="r-dup">0</div><div class="lbl">Dubbels</div></div>
+        <div class="stat err"><div class="num" id="r-err">0</div><div class="lbl">Fouten</div></div>
+      </div>
+      <div class="log hidden" id="log"></div>
+      <div class="btn-row">
+        <button class="btn btn-green" id="btn-create" onclick="createPlaylists()">▶ &nbsp;Genereer playlists</button>
+        <button class="btn btn-blue hidden" id="btn-dl" onclick="downloadDb()">↓ &nbsp;Download m.db</button>
+        <button class="btn btn-ghost" onclick="resetAll()">↺ &nbsp;Opnieuw</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Engine OS Playlist Generator &nbsp;·&nbsp; Offline &nbsp;·&nbsp; Geen data verlaat je computer</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+const APP_TAG = '[auto]';
+const MUSIC_EXT = new Set(['mp3','wav','flac','aiff','aif','ogg','m4a','wma','opus','mp4','aac']);
+
+let SQL, db;
+let allTracks = [];
+let folderTree = {};
+let currentPath = [];
+let selectedSrc = null;
+let folderGroups = {};
+let existingPlaylists = {}, existingFolders = {};
+
+initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` }).then(s => { SQL = s; });
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('click', () => { const i=document.createElement('input'); i.type='file'; i.accept='.db'; i.onchange=e=>handleFile(e.target.files[0]); i.click(); });
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+
+function setProgress(pct, label) {
+  document.getElementById('progress-wrap').classList.remove('hidden');
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = label;
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!SQL) { alert('Even geduld, laadt nog...'); return; }
+  dz.classList.add('hidden');
+  setProgress(10, `Lezen: ${file.name} (${(file.size/1024/1024).toFixed(1)} MB)`);
+  await tick();
+  const buf = await file.arrayBuffer();
+  setProgress(40, 'Database openen...');
+  await tick();
+  try { db = new SQL.Database(new Uint8Array(buf)); }
+  catch(e) { dz.classList.remove('hidden'); document.getElementById('progress-wrap').classList.add('hidden'); alert('Kan database niet openen.'); return; }
+  setProgress(60, 'Playlists laden...');
+  await tick();
+  loadPlaylists();
+  setProgress(80, 'Tracks laden...');
+  await tick();
+  loadTracks();
+  setProgress(100, 'Klaar');
+  await tick();
+  document.getElementById('progress-wrap').classList.add('hidden');
+  document.getElementById('file-ok').classList.remove('hidden');
+  document.getElementById('file-ok-name').textContent = `${file.name}  —  ${allTracks.length.toLocaleString()} tracks`;
+  setStep(1,'done'); setStep(2,'active');
+  document.getElementById('step2-card').classList.add('active');
+  document.getElementById('step2-ph').classList.add('hidden');
+  document.getElementById('step2-content').classList.remove('hidden');
+  const topDirs = Object.keys(folderTree);
+  currentPath = topDirs.length === 1 ? [topDirs[0]] : [];
+  setTimeout(() => renderBrowser(), 50);
+}
+
+function tick() { return new Promise(r => setTimeout(r, 30)); }
+
+function loadPlaylists() {
+  existingPlaylists = {}; existingFolders = {};
+  try {
+    const cols = db.exec("PRAGMA table_info(Playlist)")[0]?.values.map(r=>r[1]) || [];
+    const res = db.exec(cols.includes('comment') ? "SELECT id,title,parentListId,comment FROM Playlist" : "SELECT id,title,parentListId FROM Playlist");
+    if (res[0]) res[0].values.forEach(row => {
+      const [id, title, pid, comment=''] = row;
+      const owned = (comment||'').includes(APP_TAG);
+      if (!pid || pid===0) { if (owned) existingFolders[title] = id; }
+      else { if (owned) existingPlaylists[title] = {id, pid}; }
+    });
+  } catch(e) {}
+}
+
+function loadTracks() {
+  allTracks = []; folderTree = {};
+  try {
+    const cols = db.exec("PRAGMA table_info(Track)")[0]?.values.map(r=>r[1]) || [];
+    const pathCol = cols.find(c => ['path','filename','location'].includes(c.toLowerCase())) || cols[1];
+    const artistCol = cols.find(c => c.toLowerCase()==='artist');
+    const titleCol  = cols.find(c => c.toLowerCase()==='title');
+    const res = db.exec(`SELECT id,${[pathCol,artistCol,titleCol].filter(Boolean).join(',')} FROM Track`);
+    if (!res[0]) return;
+    res[0].values.forEach(row => {
+      const id=row[0], rawPath=row[1];
+      const artist=artistCol?row[2]:null, title=titleCol?row[artistCol?3:2]:null;
+      if (!rawPath) return;
+      const normPath = rawPath.replace(/\\/g,'/').replace(/^(\.\.\/|\.\/)+/,'');
+      const parts = normPath.split('/').filter(Boolean);
+      if (!parts.length) return;
+      const ext = parts[parts.length-1].split('.').pop().toLowerCase();
+      if (!MUSIC_EXT.has(ext)) return;
+      allTracks.push({ id, parts, artist:(artist||'').trim(), title:(title||'').trim() });
+      const dirParts = parts.slice(0,-1);
+      const start = (dirParts[0]&&dirParts[0].includes(':')) ? 1 : 0;
+      let node = folderTree;
+      dirParts.slice(start).forEach(p => { if(!node[p]) node[p]={}; node=node[p]; });
+    });
+  } catch(e) {}
+}
+
+function getRelParts(t) {
+  const dp = t.parts.slice(0,-1);
+  return dp.slice((dp[0]&&dp[0].includes(':')) ? 1 : 0);
+}
+function getNode(pathArr) {
+  let node = folderTree;
+  for (const p of pathArr) { const k=Object.keys(node).find(k=>k.toLowerCase()===p.toLowerCase()); if(!k) return {}; node=node[k]; }
+  return node;
+}
+function countAt(pathArr, extra) {
+  return allTracks.filter(t => { const rel=getRelParts(t); return rel.length===pathArr.length+extra && pathArr.every((p,i)=>rel[i].toLowerCase()===p.toLowerCase()); }).length;
+}
+function countUnder(pathArr) {
+  return allTracks.filter(t => { const rel=getRelParts(t); return rel.length>=pathArr.length && pathArr.every((p,i)=>rel[i].toLowerCase()===p.toLowerCase()); }).length;
+}
+
+function renderBrowser() {
+  const bc = document.getElementById('breadcrumb');
+  bc.innerHTML = '';
+  const mkPart = (label, depth) => {
+    const s=document.createElement('span');
+    s.className='bc-part'+(depth===currentPath.length?' current':'');
+    s.textContent=label;
+    if(depth<currentPath.length) s.onclick=()=>{ currentPath=currentPath.slice(0,depth); renderBrowser(); };
+    bc.appendChild(s);
+  };
+  mkPart('⬡ Root', 0);
+  currentPath.forEach((p,i) => { const sep=document.createElement('span'); sep.className='bc-sep'; sep.textContent=' / '; bc.appendChild(sep); mkPart(p,i+1); });
+
+  const node=getNode(currentPath);
+  const dirs=Object.keys(node).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+  const list=document.getElementById('dir-list'); list.innerHTML='';
+  if (!dirs.length) {
+    const r=document.createElement('div'); r.className='dir-row empty'; r.textContent='Geen submappen'; list.appendChild(r);
+  } else {
+    dirs.forEach(name => {
+      const r=document.createElement('div'); r.className='dir-row';
+      const sub=Object.keys(node[name]).length, cnt=countUnder([...currentPath,name]);
+      r.innerHTML=`<span style="color:var(--green);font-size:10px">▶</span><span class="dir-name">${name}</span><span class="dir-count">${sub?sub+' sub · ':''}${cnt} tracks</span>`;
+      r.onclick=()=>{ currentPath=[...currentPath,name]; renderBrowser(); };
+      list.appendChild(r);
+    });
+  }
+  const pathLabel=currentPath.length?currentPath[currentPath.length-1]:'Root';
+  [1,2].forEach(d => {
+    const btn=document.getElementById(`sel-btn${d}`);
+    const lbl=document.getElementById(`sel-lbl${d}`);
+    const ico=document.getElementById(`sel-ico${d}`);
+    const chosen=selectedSrc&&selectedSrc.depth===d&&JSON.stringify(selectedSrc.path)===JSON.stringify(currentPath);
+    if(chosen){ btn.className='select-btn chosen'; ico.textContent='✓'; lbl.textContent=`Geselecteerd (${d} niveau${d>1?'s':''}): ${currentPath.length?currentPath.join(' / '):'Root'}`; }
+    else { btn.className='select-btn'; ico.textContent=d===1?'▶':'▶▶'; lbl.textContent=`${d} niveau${d>1?'s':''} diep onder "${pathLabel}"  —  ${countAt(currentPath,d)} tracks`; }
+  });
+}
+
+function selectFolder(depth) {
+  selectedSrc={path:[...currentPath],depth};
+  buildFolderGroups();
+  renderBrowser();
+}
+
+function buildFolderGroups() {
+  folderGroups={};
+  const {path:srcPath,depth}=selectedSrc, target=srcPath.length+depth;
+  allTracks.forEach(t => {
+    const rel=getRelParts(t);
+    if(rel.length!==target) return;
+    if(srcPath.length>0&&!srcPath.every((p,i)=>rel[i].toLowerCase()===p.toLowerCase())) return;
+    const genre=rel[rel.length-1];
+    if(!folderGroups[genre]) folderGroups[genre]=[];
+    folderGroups[genre].push(t);
+  });
+  const total=Object.values(folderGroups).reduce((s,a)=>s+a.length,0);
+  const srcLabel=srcPath.length?srcPath.join('/'):'Root';
+  document.getElementById('step3-ph').classList.add('hidden');
+  document.getElementById('step3-content').classList.remove('hidden');
+  document.getElementById('log').classList.remove('hidden');
+  setStep(3,'active'); document.getElementById('step3-card').classList.add('active');
+  renderFolderList(); updatePreview();
+  addLog(`▶ Bronmap: "${srcLabel}" (${depth} niveau${depth>1?'s':''}) — ${Object.keys(folderGroups).length} genre-mappen, ${total} tracks`,'ok');
+  if(!Object.keys(folderGroups).length) addLog('⚠ Geen genre-mappen gevonden. Probeer andere diepte.','warn');
+}
+
+function renderFolderList() {
+  let manual=new Set();
+  try {
+    const cols=db.exec("PRAGMA table_info(Playlist)")[0]?.values.map(r=>r[1])||[];
+    const res=db.exec(cols.includes('comment')?"SELECT title,comment FROM Playlist WHERE isPersisted=1":"SELECT title FROM Playlist WHERE isPersisted=1");
+    if(res[0]) res[0].values.forEach(row=>{ if(!(row[1]||'').includes(APP_TAG)) manual.add(row[0]); });
+  } catch(e){}
+  const list=document.getElementById('folder-list'); list.innerHTML='';
+  const keys=Object.keys(folderGroups).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+  if(!keys.length){ const r=document.createElement('div'); r.className='folder-row'; r.style.color='var(--text3)'; r.style.cursor='default'; r.textContent='Geen genre-mappen gevonden'; list.appendChild(r); return; }
+  keys.forEach(name=>{
+    const row=document.createElement('div'); row.className='folder-row';
+    const isOwned=existingPlaylists.hasOwnProperty(name), isManual=manual.has(name);
+    const badge=isOwned?`<span class="badge update">Update</span>`:isManual?`<span class="badge protected" title="Handmatige playlist">Bezet</span>`:`<span class="badge new">Nieuw</span>`;
+    row.innerHTML=`<input type="checkbox" checked data-name="${name}" onchange="updateSelCount();updatePreview()"><span class="folder-name">${name}</span><span class="track-count">${folderGroups[name].length} tracks</span>${badge}`;
+    list.appendChild(row);
+  });
+  updateSelCount();
+}
+
+function updatePreview() {
+  const fname=document.getElementById('parent-name').value.trim()||'Map';
+  const sel=getSelected(), sample=sel.slice(0,5);
+  const more=sel.length>5?`\n        └── ... en ${sel.length-5} meer`:'';
+  const lines=sample.map((n,i)=>`\n        ${i===sample.length-1&&!more?'└──':'├──'} <span class="playlist">${n}</span>`).join('');
+  document.getElementById('preview-tree').innerHTML=`<span class="folder">Playlists</span>\n  └── <span class="folder">${fname}</span>${lines}${more||(sel.length===0?'\n        (niets geselecteerd)':'')}`;
+}
+
+function getSelected(){ return [...document.querySelectorAll('#folder-list input[type=checkbox]')].filter(c=>c.checked).map(c=>c.dataset.name); }
+function updateSelCount(){ const all=document.querySelectorAll('#folder-list input[type=checkbox]'); document.getElementById('sel-count').textContent=`${[...all].filter(c=>c.checked).length} van ${all.length}`; }
+function selAll(v){ document.querySelectorAll('#folder-list input[type=checkbox]').forEach(c=>c.checked=v); updateSelCount(); updatePreview(); }
+
+function createPlaylists() {
+  const selected=getSelected();
+  if(!selected.length){ alert('Selecteer minstens één genre-map.'); return; }
+  const folderName=document.getElementById('parent-name').value.trim()||'Auto-gegenereerd';
+  const dedupOn=document.getElementById('dedup-toggle').checked;
+  document.getElementById('btn-create').disabled=true;
+  document.getElementById('log').classList.remove('hidden');
+  document.getElementById('summary').classList.remove('hidden');
+
+  let created=0, updated=0, errors=0, totalDups=0;
+  const now=Math.floor(Date.now()/1000);
+
+  const tables=db.exec("SELECT name FROM sqlite_master WHERE type='table'")[0]?.values.map(r=>r[0])||[];
+  const exactNames=['PlaylistEntity','PlaylistTrackList','PlaylistTrack','ListTrack'];
+  const trackTable=exactNames.find(n=>tables.includes(n))||tables.find(t=>/entity|track/i.test(t)&&t!=='Track'&&t!=='PreparelistEntity'&&t!=='Smartlist')||null;
+  if(!trackTable){ addLog('Geen koppeltabel gevonden.','err'); document.getElementById('btn-create').disabled=false; return; }
+  const ptCols=db.exec(`PRAGMA table_info(${trackTable})`)[0]?.values.map(r=>r[1])||[];
+
+  // UUID per track
+  let trackUuidMap={}, defaultUuid='';
+  try {
+    const tc=db.exec("PRAGMA table_info(Track)")[0]?.values.map(r=>r[1])||[];
+    if(tc.includes('originDatabaseUuid')){
+      const r=db.exec(`SELECT id,originDatabaseUuid FROM Track WHERE originDatabaseUuid IS NOT NULL AND originDatabaseUuid!=''`);
+      if(r[0]) r[0].values.forEach(([id,uuid])=>{ trackUuidMap[id]=uuid; });
+      const counts={}; Object.values(trackUuidMap).forEach(u=>counts[u]=(counts[u]||0)+1);
+      defaultUuid=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+    }
+  } catch(e){}
+  if(!defaultUuid){ try { const r=db.exec(`SELECT databaseUuid,COUNT(*) FROM ${trackTable} WHERE databaseUuid IS NOT NULL AND databaseUuid!='' GROUP BY databaseUuid ORDER BY 2 DESC LIMIT 1`); if(r[0]) defaultUuid=r[0].values[0][0]||''; } catch(e){} }
+
+  const plCols=new Set(db.exec("PRAGMA table_info(Playlist)")[0]?.values.map(r=>r[1])||[]);
+
+  function insertPlaylist(title, isFolder) {
+    const cols=['title'], vals=[title];
+    if(plCols.has('isPersisted')){ cols.push('isPersisted'); vals.push(1); }
+    cols.push('lastEditTime'); vals.push(now);
+    const myParent=isFolder?0:parentId;
+    if(plCols.has('parentListId')){ cols.push('parentListId'); vals.push(myParent); }
+    if(plCols.has('nextListId')){ cols.push('nextListId'); vals.push(0); }
+    if(plCols.has('isExplicitlyExported')){ cols.push('isExplicitlyExported'); vals.push(1); }
+    if(plCols.has('comment')){ cols.push('comment'); vals.push(APP_TAG); }
+    db.run(`INSERT INTO Playlist (${cols.join(',')}) VALUES (${cols.map(()=>'?').join(',')})`,vals);
+    const newId=db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+    if(plCols.has('nextListId')&&plCols.has('parentListId')){
+      try {
+        const tail=db.exec(`SELECT id FROM Playlist WHERE parentListId=? AND nextListId=0 AND id!=? ORDER BY id DESC LIMIT 1`,[myParent,newId]);
+        if(tail[0]&&tail[0].values.length>0) db.run(`UPDATE Playlist SET nextListId=? WHERE id=?`,[newId,tail[0].values[0][0]]);
+      } catch(e){}
+    }
+    return newId;
+  }
+
+  let parentId=0;
+  try {
+    if(existingFolders.hasOwnProperty(folderName)){ parentId=existingFolders[folderName]; addLog(`▶ Map: "${folderName}"`); }
+    else { parentId=insertPlaylist(folderName,true); existingFolders[folderName]=parentId; addLog(`▶ Map aangemaakt: "${folderName}"`,'ok'); }
+  } catch(e){ addLog(`Fout map: ${e.message}`,'warn'); }
+
+  selected.forEach(name=>{
+    try {
+      let tracks=folderGroups[name]||[], dedupCount=0;
+      if(dedupOn){
+        const seen=new Set();
+        tracks=tracks.filter(t=>{ const key=(t.artist&&t.title)?`${t.artist.toLowerCase()}|||${t.title.toLowerCase()}`:t.parts.join('/').toLowerCase(); if(seen.has(key)){dedupCount++;return false;} seen.add(key);return true; });
+        totalDups+=dedupCount;
+      }
+      let playlistId;
+      if(existingPlaylists.hasOwnProperty(name)){
+        playlistId=existingPlaylists[name].id;
+        const upd=['lastEditTime=?']; const uv=[now];
+        if(plCols.has('parentListId')){upd.push('parentListId=?');uv.push(parentId);}
+        if(plCols.has('comment')){upd.push('comment=?');uv.push(APP_TAG);}
+        uv.push(playlistId);
+        db.run(`UPDATE Playlist SET ${upd.join(',')} WHERE id=?`,uv);
+        try{db.run(`DELETE FROM ${trackTable} WHERE listId=?`,[playlistId]);}catch(e){}
+        updated++;
+        addLog(`↺ Bijgewerkt: "${name}" — ${tracks.length} tracks${dedupCount?`, ${dedupCount} dubbels`:''}`);
+      } else {
+        playlistId=insertPlaylist(name,false);
+        existingPlaylists[name]={id:playlistId,pid:parentId};
+        created++;
+        addLog(`▶ Aangemaakt: "${name}" — ${tracks.length} tracks${dedupCount?`, ${dedupCount} dubbels`:''}`, 'ok');
+      }
+      // Tracks koppelen — achterwaartse linked list zoals Engine OS
+      if(tracks.length>0){
+        const hasUuid=ptCols.includes('databaseUuid');
+        const hasMembership=ptCols.includes('membershipReference');
+        const hasNext=ptCols.includes('nextEntityId');
+        let prevId=0;
+        tracks.forEach(t=>{
+          try {
+            const uuid=trackUuidMap[t.id]||defaultUuid;
+            const cols=['listId','trackId'], vals=[playlistId,t.id];
+            if(hasUuid){cols.push('databaseUuid');vals.push(uuid);}
+            if(hasMembership){cols.push('membershipReference');vals.push(0);}
+            if(hasNext){cols.push('nextEntityId');vals.push(prevId);}
+            db.run(`INSERT INTO ${trackTable} (${cols.join(',')}) VALUES (${cols.map(()=>'?').join(',')})`,vals);
+            if(hasNext) prevId=db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+          } catch(e){ addLog(`Fout track ${t.id}: ${e.message}`,'warn'); }
+        });
+      }
+    } catch(e){errors++;addLog(`Fout "${name}": ${e.message}`,'err');}
+  });
+
+  document.getElementById('r-new').textContent=created;
+  document.getElementById('r-upd').textContent=updated;
+  document.getElementById('r-dup').textContent=totalDups;
+  document.getElementById('r-err').textContent=errors;
+  addLog(`Klaar — ${created} nieuw · ${updated} bijgewerkt · ${totalDups} dubbels · ${errors} fouten`,errors?'warn':'ok');
+  document.getElementById('btn-dl').classList.remove('hidden');
+  setStep(3,'done');
+  document.getElementById('step3-card').classList.remove('active');
+  document.getElementById('step3-card').classList.add('done');
+}
+
+function downloadDb() {
+  const data=db.export();
+  const blob=new Blob([data],{type:'application/octet-stream'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='m.db'; a.click();
+  addLog('↓ m.db gedownload — zet terug op schijf en verwijder m.db-journal','ok');
+}
+
+function resetAll() {
+  db=null; allTracks=[]; folderTree={}; folderGroups={}; currentPath=[]; selectedSrc=null;
+  existingPlaylists={}; existingFolders={};
+  dz.classList.remove('hidden');
+  document.getElementById('progress-wrap').classList.add('hidden');
+  document.getElementById('file-ok').classList.add('hidden');
+  document.getElementById('db-file-val') && (document.getElementById('db-file-val').value='');
+  ['step2-content','step3-content','summary','btn-dl'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  ['step2-ph','step3-ph'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
+  document.getElementById('log').classList.add('hidden'); document.getElementById('log').innerHTML='';
+  document.getElementById('btn-create').disabled=false;
+  [1,2,3].forEach(n=>{ setStep(n,''); document.getElementById(`step${n}-card`).className='step'; });
+  setStep(1,'active'); document.getElementById('step1-card').classList.add('active');
+}
+
+function setStep(n,state){ const el=document.getElementById(`num${n}`); el.className='step-num'+(state?' '+state:''); el.textContent=state==='done'?'✓':n; }
+function addLog(msg,type=''){ const box=document.getElementById('log'); box.classList.remove('hidden'); const line=document.createElement('div'); if(type)line.className=type; line.textContent=msg; box.appendChild(line); box.scrollTop=box.scrollHeight; }
+</script>
+</body>
+</html>
